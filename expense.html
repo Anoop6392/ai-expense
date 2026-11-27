@@ -1,0 +1,1098 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI Smart Expense Tracker</title>
+  <style>
+    /* ================= CSS STYLES ================= */
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --card-dark: #0b1220;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --purple: #a855f7;
+      --green: #22c55e;
+      --yellow: #eab308;
+      --red: #ef4444;
+      --border: #334155;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    }
+
+    .hidden { display: none !important; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 24px 16px;
+      display: flex;
+      justify-content: center;
+    }
+
+    .app {
+      width: 100%;
+      max-width: 960px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    header h1 { font-size: 1.7rem; color: var(--accent); }
+    header p { font-size: 0.9rem; color: var(--muted); }
+
+    .header-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .budget-control {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      padding: 8px 12px;
+      border-radius: 10px;
+      font-size: 0.85rem;
+    }
+
+    .budget-control input {
+      width: 95px;
+      background: var(--card-dark);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 5px 8px;
+      outline: none;
+    }
+
+    .user-label { font-size: 0.85rem; color: var(--muted); }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 20px;
+    }
+
+    .card h2 {
+      font-size: 1rem;
+      margin-bottom: 12px;
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* AI Quick Input */
+    .ai-input-box {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .ai-input-box input {
+      flex: 1;
+      min-width: 240px;
+      background: var(--card-dark);
+      color: var(--text);
+      border: 1px solid var(--purple);
+      border-radius: 10px;
+      padding: 12px 14px;
+      font-size: 0.95rem;
+      outline: none;
+    }
+
+    .ai-hint { font-size: 0.8rem; color: var(--muted); margin-top: 8px; }
+
+    .ai-preview {
+      margin-top: 8px;
+      font-size: 0.82rem;
+      color: var(--accent);
+      min-height: 18px;
+    }
+
+    /* Manual Form */
+    .manual-grid {
+      display: grid;
+      grid-template-columns: 2fr 1fr 1.2fr auto;
+      gap: 10px;
+      margin-top: 14px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+    }
+
+    @media (max-width: 720px) {
+      .manual-grid { grid-template-columns: 1fr 1fr; }
+    }
+
+    input, select {
+      background: var(--card-dark);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+      font-size: 0.9rem;
+      outline: none;
+    }
+
+    input:focus, select:focus { border-color: var(--accent); }
+
+    button {
+      border: none;
+      border-radius: 8px;
+      padding: 10px 16px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    .btn-ai {
+      background: linear-gradient(135deg, var(--purple), var(--accent));
+      color: #fff;
+    }
+
+    .btn-primary { background: var(--accent); color: #0f172a; }
+
+    .btn-secondary {
+      background: transparent;
+      color: var(--muted);
+      border: 1px solid var(--border);
+      font-size: 0.8rem;
+      padding: 6px 12px;
+    }
+
+    .btn-secondary:hover { color: var(--text); border-color: var(--muted); }
+
+    button:hover { opacity: 0.92; }
+
+    /* Stats Row */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+    }
+
+    @media (max-width: 640px) {
+      .stats-grid { grid-template-columns: 1fr; }
+    }
+
+    .stat-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+    }
+
+    .stat-label {
+      font-size: 0.8rem;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+    }
+
+    .stat-value { font-size: 1.55rem; font-weight: 700; margin-top: 6px; }
+
+    .progress-bg {
+      width: 100%;
+      height: 8px;
+      background: var(--card-dark);
+      border-radius: 99px;
+      overflow: hidden;
+      margin-top: 10px;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      transition: width 0.4s ease;
+    }
+
+    /* Two-column main content */
+    .main-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+    }
+
+    @media (max-width: 780px) {
+      .main-grid { grid-template-columns: 1fr; }
+    }
+
+    /* AI Insights */
+    .insights-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .insight-item {
+      background: var(--card-dark);
+      border-left: 3px solid var(--accent);
+      padding: 10px 12px;
+      border-radius: 8px;
+      font-size: 0.88rem;
+      line-height: 1.45;
+      color: #e2e8f0;
+    }
+
+    .insight-item.warn { border-left-color: var(--yellow); }
+    .insight-item.danger { border-left-color: var(--red); }
+    .insight-item.good { border-left-color: var(--green); }
+
+    /* Category Breakdown */
+    .cat-row { margin-bottom: 12px; }
+
+    .cat-header {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.86rem;
+      margin-bottom: 5px;
+    }
+
+    .cat-header span:last-child { color: var(--muted); }
+
+    /* Expense List */
+    .history-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .history-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+
+    .expense-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-height: 340px;
+      overflow-y: auto;
+    }
+
+    .expense-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: var(--card-dark);
+      border: 1px solid var(--border);
+      padding: 12px 14px;
+      border-radius: 10px;
+      gap: 12px;
+    }
+
+    .expense-info h4 { font-size: 0.95rem; margin-bottom: 4px; }
+
+    .expense-meta {
+      font-size: 0.78rem;
+      color: var(--muted);
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .cat-badge {
+      background: #1e293b;
+      border: 1px solid var(--border);
+      padding: 2px 7px;
+      border-radius: 6px;
+      color: var(--accent);
+    }
+
+    .expense-right { display: flex; align-items: center; gap: 12px; }
+
+    .expense-amount { font-weight: 700; font-size: 1rem; color: var(--text); }
+
+    .delete-btn {
+      background: transparent;
+      color: var(--red);
+      padding: 4px 8px;
+      font-size: 0.85rem;
+      border: 1px solid rgba(239, 68, 68, 0.35);
+    }
+
+    .empty-state {
+      text-align: center;
+      color: var(--muted);
+      padding: 24px 0;
+      font-size: 0.9rem;
+    }
+
+    /* ================= LOGIN PAGE (OTP) ================= */
+    .login-screen {
+      width: 100%;
+      min-height: calc(100vh - 48px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .login-card {
+      width: 100%;
+      max-width: 380px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 32px 28px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .login-card h1 {
+      font-size: 1.5rem;
+      color: var(--accent);
+      text-align: center;
+    }
+
+    .login-card .subtitle {
+      font-size: 0.85rem;
+      color: var(--muted);
+      text-align: center;
+    }
+
+    .login-card label {
+      font-size: 0.8rem;
+      color: var(--muted);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .phone-row {
+      display: flex;
+      gap: 8px;
+    }
+
+    .phone-row .prefix {
+      display: flex;
+      align-items: center;
+      padding: 0 12px;
+      background: var(--card-dark);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+
+    .phone-row input { flex: 1; width: 100%; min-width: 0; }
+
+    .otp-input {
+      width: 100%;
+      text-align: center;
+      letter-spacing: 8px;
+      font-size: 1.2rem;
+    }
+
+    .login-card .btn-login {
+      background: linear-gradient(135deg, var(--purple), var(--accent));
+      color: #fff;
+      padding: 12px;
+      font-size: 0.95rem;
+      margin-top: 6px;
+    }
+
+    .login-error {
+      color: var(--red);
+      font-size: 0.82rem;
+      text-align: center;
+      min-height: 18px;
+    }
+
+    .login-hint {
+      font-size: 0.8rem;
+      color: var(--muted);
+      text-align: center;
+    }
+
+    .demo-otp {
+      background: rgba(56, 189, 248, 0.1);
+      border: 1px dashed var(--accent);
+      color: var(--accent);
+      border-radius: 8px;
+      padding: 10px;
+      text-align: center;
+      font-size: 0.9rem;
+      font-weight: 700;
+      letter-spacing: 2px;
+    }
+
+    .demo-otp:empty { display: none; }
+
+    .otp-links {
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .btn-link {
+      background: transparent;
+      color: var(--accent);
+      padding: 4px 0;
+      font-size: 0.8rem;
+    }
+
+    .btn-logout {
+      background: transparent;
+      color: var(--red);
+      border: 1px solid rgba(239, 68, 68, 0.35);
+      font-size: 0.85rem;
+      padding: 8px 14px;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ================= LOGIN PAGE (MOBILE + OTP) ================= -->
+  <div class="login-screen hidden" id="loginScreen">
+    <div class="login-card">
+      <h1>💰 Expense Tracker</h1>
+      <p class="subtitle" id="loginSubtitle">Mobile number se login karein</p>
+
+      <!-- Step 1: Mobile number -->
+      <div id="stepPhone">
+        <label>
+          Mobile Number
+          <div class="phone-row">
+            <span class="prefix">+91</span>
+            <input type="tel" id="phoneInput" maxlength="10" placeholder="10 digit mobile number" inputmode="numeric" autocomplete="tel-national" />
+          </div>
+        </label>
+        <div class="login-error" id="phoneError"></div>
+        <button class="btn-login" onclick="sendOtp()">Send OTP</button>
+      </div>
+
+      <!-- Step 2: OTP verify -->
+      <div id="stepOtp" class="hidden">
+        <p class="login-hint" id="otpSentTo"></p>
+        <div class="demo-otp" id="demoOtpBox"></div>
+        <label>
+          Enter OTP
+          <input type="text" id="otpInput" class="otp-input" maxlength="6" placeholder="------" inputmode="numeric" autocomplete="one-time-code" />
+        </label>
+        <div class="login-error" id="otpError"></div>
+        <button class="btn-login" onclick="verifyOtp()">Verify & Login</button>
+        <div class="otp-links">
+          <button class="btn-link" id="resendBtn" onclick="sendOtp(true)" disabled>Resend OTP</button>
+          <button class="btn-link" onclick="backToPhone()">Number badlein</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= MAIN APP ================= -->
+  <div class="app hidden" id="appScreen">
+    <header>
+      <div>
+        <h1>AI Smart Expense Tracker</h1>
+        <p>Natural language entry, auto-categorization & smart budget insights</p>
+      </div>
+      <div class="header-right">
+        <span class="user-label" id="userLabel"></span>
+        <div class="budget-control">
+          <label for="budgetInput">Monthly Budget (₹):</label>
+          <input type="number" id="budgetInput" value="10000" min="100" />
+        </div>
+        <button class="btn-logout" onclick="logout()">Logout</button>
+      </div>
+    </header>
+
+    <!-- Smart AI Input + Manual Entry -->
+    <div class="card">
+      <h2>✨ AI Quick Add</h2>
+      <div class="ai-input-box">
+        <input
+          type="text"
+          id="aiInput"
+          placeholder='Try: "Spent 350 on Zomato paneer" or "Paid 1200 for train ticket"'
+        />
+        <button class="btn-ai" onclick="addFromAI()">Smart Add</button>
+      </div>
+      <div class="ai-preview" id="aiPreview"></div>
+      <p class="ai-hint">
+        Type naturally with an amount — the AI parser extracts the price, description, and category automatically.
+      </p>
+
+      <!-- Manual Entry Fallback -->
+      <div class="manual-grid">
+        <input type="text" id="descInput" placeholder="Expense description" />
+        <input type="number" id="amountInput" placeholder="Amount (₹)" min="1" />
+        <select id="categoryInput">
+          <option value="Food & Dining">Food & Dining</option>
+          <option value="Travel & Transport">Travel & Transport</option>
+          <option value="Shopping">Shopping</option>
+          <option value="Bills & Utilities">Bills & Utilities</option>
+          <option value="Education">Education</option>
+          <option value="Entertainment">Entertainment</option>
+          <option value="Health">Health</option>
+          <option value="Other">Other</option>
+        </select>
+        <button class="btn-primary" onclick="addManual()">+ Add</button>
+      </div>
+    </div>
+
+    <!-- Summary Stats -->
+    <div class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-label">Total Spent</div>
+        <div class="stat-value" id="totalSpent">₹0</div>
+        <div class="progress-bg">
+          <div class="progress-fill" id="budgetBar"></div>
+        </div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Remaining Budget</div>
+        <div class="stat-value" id="remainingBudget">₹10,000</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Avg. Expense</div>
+        <div class="stat-value" id="avgExpense">₹0</div>
+      </div>
+    </div>
+
+    <!-- Insights & Category Breakdown -->
+    <div class="main-grid">
+      <div class="card">
+        <h2>🤖 AI Financial Insights</h2>
+        <ul class="insights-list" id="insightsList"></ul>
+      </div>
+
+      <div class="card">
+        <h2>📊 Category Breakdown</h2>
+        <div id="categoryBreakdown"></div>
+      </div>
+    </div>
+
+    <!-- Expense History -->
+    <div class="card">
+      <div class="history-header">
+        <h2>🧾 Recent Transactions</h2>
+        <div class="history-actions">
+          <select id="filterCategory" onchange="renderAll()">
+            <option value="All">All Categories</option>
+            <option value="Food & Dining">Food & Dining</option>
+            <option value="Travel & Transport">Travel & Transport</option>
+            <option value="Shopping">Shopping</option>
+            <option value="Bills & Utilities">Bills & Utilities</option>
+            <option value="Education">Education</option>
+            <option value="Entertainment">Entertainment</option>
+            <option value="Health">Health</option>
+            <option value="Other">Other</option>
+          </select>
+          <button class="btn-secondary" onclick="exportCSV()">Export CSV</button>
+          <button class="btn-secondary" onclick="clearAll()">Clear All</button>
+        </div>
+      </div>
+      <div class="expense-list" id="expenseList"></div>
+    </div>
+  </div>
+
+  <!-- ================= JAVASCRIPT LOGIC ================= -->
+  <script>
+    // ---------- OTP CONFIG ----------
+    // DEMO_MODE = true: OTP screen par dikhega (SMS nahi jayega)
+    // Production mein false karein aur sendOtp() mein backend API call lagayein
+    const DEMO_MODE = true;
+    const OTP_EXPIRY_MS = 5 * 60 * 1000; // 5 minute
+    const MAX_OTP_ATTEMPTS = 3;
+    const RESEND_SECONDS = 30;
+
+    // Keyword dictionary for AI auto-categorization
+    const categoryKeywords = {
+      "Food & Dining": [
+        "zomato", "swiggy", "food", "lunch", "dinner", "breakfast", "coffee", "tea",
+        "chai", "pizza", "burger", "paneer", "chicken", "biryani", "restaurant",
+        "cafe", "snacks", "groceries", "milk", "cake", "thali", "naan", "dhaba"
+      ],
+      "Travel & Transport": [
+        "uber", "ola", "rapido", "auto", "cab", "taxi", "train", "bus", "flight",
+        "ticket", "metro", "petrol", "diesel", "fuel", "irctc", "confirmtkt", "trip", "travel"
+      ],
+      "Shopping": [
+        "amazon", "flipkart", "myntra", "shirt", "shoes", "clothes", "jeans",
+        "watch", "bag", "headphones", "mobile", "laptop", "mall", "gift", "shopping"
+      ],
+      "Bills & Utilities": [
+        "electricity", "wifi", "internet", "recharge", "jio", "airtel", "rent",
+        "water", "gas", "bill", "emi", "subscription", "broadband"
+      ],
+      "Education": [
+        "book", "books", "course", "tuition", "college", "exam", "fee", "fees",
+        "notebook", "pen", "stationery", "udemy", "workshop", "print", "photocopy"
+      ],
+      "Entertainment": [
+        "movie", "netflix", "spotify", "prime", "game", "gaming", "cinema",
+        "concert", "hotstar", "youtube", "outing", "party"
+      ],
+      "Health": [
+        "medicine", "doctor", "pharmacy", "hospital", "gym", "protein", "checkup",
+        "clinic", "medical", "tablet", "health"
+      ]
+    };
+
+    // ---------- LOGIN / OTP LOGIC ----------
+    const loginScreen = document.getElementById("loginScreen");
+    const appScreen = document.getElementById("appScreen");
+    const stepPhone = document.getElementById("stepPhone");
+    const stepOtp = document.getElementById("stepOtp");
+    const phoneInput = document.getElementById("phoneInput");
+    const phoneError = document.getElementById("phoneError");
+    const otpInput = document.getElementById("otpInput");
+    const otpError = document.getElementById("otpError");
+    const otpSentTo = document.getElementById("otpSentTo");
+    const demoOtpBox = document.getElementById("demoOtpBox");
+    const resendBtn = document.getElementById("resendBtn");
+    const userLabel = document.getElementById("userLabel");
+
+    let otpState = { mobile: null, otp: null, expiresAt: 0, attempts: 0 };
+    let resendTimer = null;
+
+    // Digits-only input
+    phoneInput.addEventListener("input", () => {
+      phoneInput.value = phoneInput.value.replace(/\D/g, "");
+    });
+    otpInput.addEventListener("input", () => {
+      otpInput.value = otpInput.value.replace(/\D/g, "");
+    });
+    phoneInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") sendOtp();
+    });
+    otpInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") verifyOtp();
+    });
+
+    function isValidMobile(number) {
+      return /^[6-9]\d{9}$/.test(number);
+    }
+
+    function maskMobile(number) {
+      return `+91 ${number.slice(0, 2)}XXXXX${number.slice(-3)}`;
+    }
+
+    // Secure random 6-digit OTP
+    function generateOtp() {
+      const arr = new Uint32Array(1);
+      crypto.getRandomValues(arr);
+      return String(100000 + (arr[0] % 900000));
+    }
+
+    function startResendTimer() {
+      let seconds = RESEND_SECONDS;
+      resendBtn.disabled = true;
+      resendBtn.textContent = `Resend OTP (${seconds}s)`;
+      clearInterval(resendTimer);
+      resendTimer = setInterval(() => {
+        seconds--;
+        if (seconds <= 0) {
+          clearInterval(resendTimer);
+          resendBtn.disabled = false;
+          resendBtn.textContent = "Resend OTP";
+        } else {
+          resendBtn.textContent = `Resend OTP (${seconds}s)`;
+        }
+      }, 1000);
+    }
+
+    function sendOtp(isResend = false) {
+      const mobile = isResend ? otpState.mobile : phoneInput.value.trim();
+
+      if (!isValidMobile(mobile)) {
+        phoneError.textContent = "Valid 10 digit mobile number daalein (6-9 se shuru hona chahiye).";
+        return;
+      }
+      phoneError.textContent = "";
+
+      otpState = {
+        mobile,
+        otp: generateOtp(),
+        expiresAt: Date.now() + OTP_EXPIRY_MS,
+        attempts: 0
+      };
+
+      // Production: yahan SMS gateway ka backend API call karein, e.g.
+      // await fetch("/api/send-otp", { method: "POST", body: JSON.stringify({ mobile }) });
+
+      stepPhone.classList.add("hidden");
+      stepOtp.classList.remove("hidden");
+      document.getElementById("loginSubtitle").textContent = "OTP verify karein";
+      otpSentTo.textContent = `OTP bheja gaya: ${maskMobile(mobile)}`;
+      demoOtpBox.textContent = DEMO_MODE ? `Demo OTP: ${otpState.otp}` : "";
+      otpInput.value = "";
+      otpError.textContent = "";
+      otpInput.focus();
+      startResendTimer();
+    }
+
+    function verifyOtp() {
+      const entered = otpInput.value.trim();
+
+      if (!otpState.otp) {
+        otpError.textContent = "OTP expire ho gaya. Naya OTP bhejें.";
+        return;
+      }
+
+      if (Date.now() > otpState.expiresAt) {
+        otpError.textContent = "OTP expire ho gaya. Resend karein.";
+        otpState.otp = null;
+        return;
+      }
+
+      if (entered.length !== 6) {
+        otpError.textContent = "6 digit ka OTP daalein.";
+        return;
+      }
+
+      if (entered !== otpState.otp) {
+        otpState.attempts++;
+        otpInput.value = "";
+        if (otpState.attempts >= MAX_OTP_ATTEMPTS) {
+          otpState.otp = null;
+          otpError.textContent = "Bahut zyada galat attempts. Resend karke naya OTP lein.";
+        } else {
+          otpError.textContent = `❌ Galat OTP. ${MAX_OTP_ATTEMPTS - otpState.attempts} attempt baaki.`;
+        }
+        return;
+      }
+
+      // Success
+      clearInterval(resendTimer);
+      otpState.otp = null;
+      localStorage.setItem("ai_session_user", otpState.mobile);
+      showApp(otpState.mobile);
+    }
+
+    function backToPhone() {
+      clearInterval(resendTimer);
+      otpState = { mobile: null, otp: null, expiresAt: 0, attempts: 0 };
+      stepOtp.classList.add("hidden");
+      stepPhone.classList.remove("hidden");
+      document.getElementById("loginSubtitle").textContent = "Mobile number se login karein";
+      phoneInput.value = "";
+      phoneError.textContent = "";
+      phoneInput.focus();
+    }
+
+    function showApp(mobile) {
+      loginScreen.classList.add("hidden");
+      appScreen.classList.remove("hidden");
+      userLabel.textContent = `📱 ${maskMobile(mobile)}`;
+      renderAll();
+    }
+
+    function showLogin() {
+      appScreen.classList.add("hidden");
+      loginScreen.classList.remove("hidden");
+      clearInterval(resendTimer);
+      backToPhone();
+    }
+
+    function logout() {
+      localStorage.removeItem("ai_session_user");
+      showLogin();
+    }
+
+    // ---------- APP STATE ----------
+    let expenses = JSON.parse(localStorage.getItem("ai_expenses")) || [];
+    let monthlyBudget = Number(localStorage.getItem("ai_budget")) || 10000;
+
+    const budgetInput = document.getElementById("budgetInput");
+    const aiInput = document.getElementById("aiInput");
+    const aiPreview = document.getElementById("aiPreview");
+
+    budgetInput.value = monthlyBudget;
+
+    budgetInput.addEventListener("input", () => {
+      monthlyBudget = Math.max(100, Number(budgetInput.value) || 0);
+      localStorage.setItem("ai_budget", monthlyBudget);
+      renderAll();
+    });
+
+    aiInput.addEventListener("input", () => {
+      const parsed = parseNaturalLanguage(aiInput.value);
+      if (parsed) {
+        aiPreview.textContent = `Detected → ₹${parsed.amount} | Category: ${parsed.category} | Note: "${parsed.desc}"`;
+      } else {
+        aiPreview.textContent = "";
+      }
+    });
+
+    aiInput.addEventListener("keypress", (e) => {
+      if (e.key === "Enter") addFromAI();
+    });
+
+    function detectCategory(text) {
+      const lower = text.toLowerCase();
+      for (const [category, keywords] of Object.entries(categoryKeywords)) {
+        if (keywords.some(word => lower.includes(word))) {
+          return category;
+        }
+      }
+      return "Other";
+    }
+
+    function parseNaturalLanguage(raw) {
+      const text = raw.trim();
+      if (!text) return null;
+
+      const amountMatch = text.match(/(?:₹|rs\.?|inr)?\s*(\d+(?:\.\d{1,2})?)/i);
+      if (!amountMatch) return null;
+
+      const amount = parseFloat(amountMatch[1]);
+      if (isNaN(amount) || amount <= 0) return null;
+
+      let desc = text
+        .replace(amountMatch[0], "")
+        .replace(/\b(spent|paid|bought|for|on|rs|inr|rupees|today|yesterday)\b/gi, "")
+        .replace(/\s+/g, " ")
+        .trim();
+
+      if (!desc) desc = "General Expense";
+      desc = desc.charAt(0).toUpperCase() + desc.slice(1);
+
+      const category = detectCategory(text);
+      return { desc, amount, category };
+    }
+
+    function addFromAI() {
+      const parsed = parseNaturalLanguage(aiInput.value);
+      if (!parsed) {
+        alert('Please include an amount, e.g., "Spent 250 on coffee".');
+        return;
+      }
+      saveExpense(parsed.desc, parsed.amount, parsed.category);
+      aiInput.value = "";
+      aiPreview.textContent = "";
+    }
+
+    function addManual() {
+      const desc = document.getElementById("descInput").value.trim();
+      const amount = parseFloat(document.getElementById("amountInput").value);
+      let category = document.getElementById("categoryInput").value;
+
+      if (!desc || isNaN(amount) || amount <= 0) {
+        alert("Please enter a valid description and amount.");
+        return;
+      }
+
+      if (category === "Other") {
+        category = detectCategory(desc);
+      }
+
+      saveExpense(desc, amount, category);
+      document.getElementById("descInput").value = "";
+      document.getElementById("amountInput").value = "";
+    }
+
+    function saveExpense(desc, amount, category) {
+      const item = {
+        id: Date.now(),
+        desc,
+        amount,
+        category,
+        date: new Date().toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" })
+      };
+      expenses.unshift(item);
+      localStorage.setItem("ai_expenses", JSON.stringify(expenses));
+      renderAll();
+    }
+
+    function deleteExpense(id) {
+      expenses = expenses.filter(e => e.id !== id);
+      localStorage.setItem("ai_expenses", JSON.stringify(expenses));
+      renderAll();
+    }
+
+    function clearAll() {
+      if (expenses.length === 0) return;
+      if (confirm("Clear all recorded expenses?")) {
+        expenses = [];
+        localStorage.setItem("ai_expenses", JSON.stringify(expenses));
+        renderAll();
+      }
+    }
+
+    function exportCSV() {
+      if (expenses.length === 0) {
+        alert("No expenses to export.");
+        return;
+      }
+      const rows = [["Date", "Description", "Category", "Amount (INR)"]];
+      expenses.forEach(e => rows.push([e.date, `"${e.desc}"`, e.category, e.amount]));
+      const csv = rows.map(r => r.join(",")).join("\n");
+      const blob = new Blob([csv], { type: "text/csv" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "smart-expenses.csv";
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function generateInsights(total, catTotals) {
+      const list = document.getElementById("insightsList");
+      if (expenses.length === 0) {
+        list.innerHTML = `<li class="insight-item">Add your first expense above to unlock AI spending insights and budget alerts.</li>`;
+        return;
+      }
+
+      const insights = [];
+      const usedPct = Math.round((total / monthlyBudget) * 100);
+
+      if (usedPct >= 100) {
+        insights.push({
+          type: "danger",
+          text: `Budget exceeded! You have spent ₹${total.toLocaleString("en-IN")} (${usedPct}% of your ₹${monthlyBudget.toLocaleString("en-IN")} budget).`
+        });
+      } else if (usedPct >= 75) {
+        insights.push({
+          type: "warn",
+          text: `Heads up: You have used ${usedPct}% of your monthly budget. Only ₹${(monthlyBudget - total).toLocaleString("en-IN")} left.`
+        });
+      } else {
+        insights.push({
+          type: "good",
+          text: `Healthy pace: You have used ${usedPct}% of your monthly budget with ₹${(monthlyBudget - total).toLocaleString("en-IN")} remaining.`
+        });
+      }
+
+      const sortedCats = Object.entries(catTotals).sort((a, b) => b[1] - a[1]);
+      if (sortedCats.length > 0) {
+        const [topCat, topVal] = sortedCats[0];
+        const share = Math.round((topVal / total) * 100);
+        insights.push({
+          type: share > 50 ? "warn" : "",
+          text: `Top category is <strong>${topCat}</strong> at ₹${topVal.toLocaleString("en-IN")} (${share}% of total spending).`
+        });
+      }
+
+      const avg = total / expenses.length;
+      const spikes = expenses.filter(e => e.amount > avg * 2 && expenses.length >= 3);
+      if (spikes.length > 0) {
+        const biggest = [...spikes].sort((a, b) => b.amount - a.amount)[0];
+        insights.push({
+          type: "warn",
+          text: `Unusual spike detected: "${biggest.desc}" (₹${biggest.amount.toLocaleString("en-IN")}) is more than 2× your average spend.`
+        });
+      }
+
+      if ((catTotals["Food & Dining"] || 0) > monthlyBudget * 0.3) {
+        insights.push({
+          type: "",
+          text: `Tip: Food & Dining is over 30% of your budget. Cutting 2–3 takeaway orders could save ₹800–₹1,500 this month.`
+        });
+      }
+
+      list.innerHTML = insights
+        .map(i => `<li class="insight-item ${i.type}">${i.text}</li>`)
+        .join("");
+    }
+
+    function renderAll() {
+      const total = expenses.reduce((sum, e) => sum + e.amount, 0);
+      const remaining = monthlyBudget - total;
+      const avg = expenses.length ? Math.round(total / expenses.length) : 0;
+      const pct = Math.min(100, Math.round((total / monthlyBudget) * 100));
+
+      document.getElementById("totalSpent").textContent = `₹${total.toLocaleString("en-IN")}`;
+      const remEl = document.getElementById("remainingBudget");
+      remEl.textContent = `₹${remaining.toLocaleString("en-IN")}`;
+      remEl.style.color = remaining < 0 ? "var(--red)" : "var(--green)";
+      document.getElementById("avgExpense").textContent = `₹${avg.toLocaleString("en-IN")}`;
+
+      const bar = document.getElementById("budgetBar");
+      bar.style.width = `${pct}%`;
+      bar.style.background = pct >= 90 ? "var(--red)" : pct >= 70 ? "var(--yellow)" : "var(--green)";
+
+      const catTotals = {};
+      expenses.forEach(e => {
+        catTotals[e.category] = (catTotals[e.category] || 0) + e.amount;
+      });
+
+      const breakdownEl = document.getElementById("categoryBreakdown");
+      const sortedCats = Object.entries(catTotals).sort((a, b) => b[1] - a[1]);
+
+      if (sortedCats.length === 0) {
+        breakdownEl.innerHTML = `<div class="empty-state">No spending data yet.</div>`;
+      } else {
+        breakdownEl.innerHTML = sortedCats
+          .map(([cat, amt]) => {
+            const share = total ? Math.round((amt / total) * 100) : 0;
+            return `
+              <div class="cat-row">
+                <div class="cat-header">
+                  <span>${cat}</span>
+                  <span>₹${amt.toLocaleString("en-IN")} (${share}%)</span>
+                </div>
+                <div class="progress-bg">
+                  <div class="progress-fill" style="width:${share}%; background: var(--accent);"></div>
+                </div>
+              </div>
+            `;
+          })
+          .join("");
+      }
+
+      generateInsights(total, catTotals);
+
+      const filter = document.getElementById("filterCategory").value;
+      const filtered = filter === "All" ? expenses : expenses.filter(e => e.category === filter);
+      const listEl = document.getElementById("expenseList");
+
+      if (filtered.length === 0) {
+        listEl.innerHTML = `<div class="empty-state">No transactions found.</div>`;
+      } else {
+        listEl.innerHTML = filtered
+          .map(e => `
+            <div class="expense-item">
+              <div class="expense-info">
+                <h4>${e.desc}</h4>
+                <div class="expense-meta">
+                  <span class="cat-badge">${e.category}</span>
+                  <span>${e.date}</span>
+                </div>
+              </div>
+              <div class="expense-right">
+                <span class="expense-amount">₹${e.amount.toLocaleString("en-IN")}</span>
+                <button class="delete-btn" onclick="deleteExpense(${e.id})">✕</button>
+              </div>
+            </div>
+          `)
+          .join("");
+      }
+    }
+
+    // ---------- INITIAL LOAD ----------
+    const savedMobile = localStorage.getItem("ai_session_user");
+    if (savedMobile && isValidMobile(savedMobile)) {
+      showApp(savedMobile);
+    } else {
+      showLogin();
+    }
+  </script>
+</body>
+</html>
